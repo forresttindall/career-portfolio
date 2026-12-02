@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useIntroDone } from '../intro';
+import { CAPTURE, useIntroDone } from '../intro';
 
 const CHARSET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%&*+-=?<>[]{}';
 
@@ -55,6 +55,12 @@ export default function DecryptText({
 
   const runAnimation = useCallback(() => {
     clearTimers();
+
+    // Capture tools: show the finished text, never a frame of scramble.
+    if (CAPTURE) {
+      setDisplayText(text);
+      return;
+    }
 
     const totalScrambleChars = text.split('').filter(isScrambleChar).length;
     if (totalScrambleChars === 0) {

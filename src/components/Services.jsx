@@ -50,7 +50,7 @@ const Services = () => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       data-header-theme="light"
-      style={{ background: BLACK, color: WHITE, minHeight: '100vh' }}
+      style={{ background: BLACK, color: WHITE, minHeight: 'var(--vh-stable)' }}
       role="main"
     >
       <section style={{ position: 'relative', overflow: 'hidden', padding: 'var(--spacing-xxl) var(--spacing-md) var(--spacing-xl)', borderBottom: '1px solid var(--color-border)' }}>

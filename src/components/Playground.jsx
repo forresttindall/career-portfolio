@@ -32,7 +32,7 @@ const Playground = () => {
       exit={{ opacity: 0 }}
       data-header-theme="light"
       className="playground-page"
-      style={{ background: UI_DARK, color: UI_LIGHT, minHeight: '100vh' }}
+      style={{ background: UI_DARK, color: UI_LIGHT, minHeight: 'var(--vh-stable)' }}
     >
       <section style={{ padding: 'var(--spacing-xxl) var(--spacing-md) var(--spacing-xl)', borderBottom: `1px solid ${BORDER}` }}>
         <div className="full-bleed playground-bleed">

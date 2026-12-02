@@ -102,10 +102,10 @@ const CreationbaseProject = () => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       data-header-theme="light"
-      style={{ background: BLACK, color: WHITE, minHeight: '100vh' }}
+      style={{ background: BLACK, color: WHITE, minHeight: 'var(--vh-stable)' }}
     >
       <section data-header-theme="light" style={{ position: 'relative', overflow: 'hidden', background: BLACK, color: WHITE }}>
-        <div style={{ minHeight: '42vh', display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', gap: 'var(--spacing-lg)', padding: 'var(--spacing-md) var(--spacing-md) var(--spacing-sm)', position: 'relative', zIndex: 1 }}>
+        <div style={{ minHeight: 'calc(var(--vh-stable) * 0.42)', display: 'flex', flexDirection: 'column', justifyContent: 'flex-start', gap: 'var(--spacing-lg)', padding: 'var(--spacing-md) var(--spacing-md) var(--spacing-sm)', position: 'relative', zIndex: 1 }}>
           <h1 className="project-hero__title" style={{ marginBottom: 'auto' }}>
             <div style={{ overflow: 'hidden', paddingBottom: '0.1em' }}>
               <DecryptText as="span" text="Creationbase" trigger="mount" delay={200} duration={900} />

@@ -38,7 +38,7 @@ const Portraits = () => {
         padding: 0,
         background: '#FFFFFF',
         color: '#111111',
-        minHeight: '100vh',
+        minHeight: 'var(--vh-stable)',
       }}
     >
       <div className="full-bleed">

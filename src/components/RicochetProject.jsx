@@ -17,7 +17,7 @@ const RicochetProject = () => {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       data-header-theme="light"
-      style={{ background: BLACK, color: WHITE, minHeight: '100vh' }}
+      style={{ background: BLACK, color: WHITE, minHeight: 'var(--vh-stable)' }}
     >
       <section style={{ padding: 'var(--spacing-xxl) var(--spacing-md) var(--spacing-xl)', borderBottom: `1px solid ${GRAY2}` }}>
         <div className="container" style={{ maxWidth: 1200 }}>

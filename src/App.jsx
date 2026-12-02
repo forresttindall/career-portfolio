@@ -21,6 +21,7 @@ import GrainBackdrop from './components/GrainBackdrop';
 import CursorTag from './components/CursorTag';
 import CursorHint from './components/CursorHint';
 import IntroLoader from './components/IntroLoader';
+import { CAPTURE } from './intro';
 import { Analytics } from '@vercel/analytics/react';
 
 const UI_LIGHT = 'var(--color-text)';
@@ -151,7 +152,7 @@ const SiteFooter = ({
       style={{ position: 'relative', overflow: 'hidden', background: UI_DARK }}
     >
       <GrainBackdrop rotation={20} speed={1} fadeTop />
-      <div className="footer-shell" style={{ padding: 'var(--spacing-md) var(--spacing-md) var(--spacing-xxl)', minHeight: '80vh', position: 'relative', zIndex: 1 }}>
+      <div className="footer-shell" style={{ padding: 'var(--spacing-md) var(--spacing-md) var(--spacing-xxl)', minHeight: 'calc(var(--vh-stable) * 0.8)', position: 'relative', zIndex: 1 }}>
         <div className="footer-top">
           <div className="footer-cta">
             <div>
@@ -750,13 +751,24 @@ function App() {
 
   useEffect(() => {
     let lastWidth = window.innerWidth;
+    // Capped at the screen and at 1600px: no real window is taller, but a capture tool's stretched one is.
+    // Screenshot tools get a typical laptop height at most, so a long-scroll capture keeps the site's proportions.
+    const MAX_VH = CAPTURE ? 1000 : 1600;
     const setStableVh = () => {
-      document.documentElement.style.setProperty('--vh-stable', `${window.innerHeight}px`);
+      const h = Math.min(window.innerHeight, window.screen?.height || Infinity, MAX_VH);
+      document.documentElement.style.setProperty('--vh-stable', `${h}px`);
     };
+    // Phones: ignore height-only changes (the URL bar showing and hiding), so layouts don't jump on scroll.
+    // Desktop: follow a real window resize, capped (see setStableVh). Mockup tools (ls.graphics' long scroll)
+    // stretch the window to the whole page height; following that would grow every viewport-sized section
+    // with it, which grows the page again, so capture mode keeps the height it loaded with.
+    const coarse = window.matchMedia('(pointer: coarse)').matches;
     const onResize = () => {
       const w = window.innerWidth;
       if (w !== lastWidth) {
         lastWidth = w;
+        setStableVh();
+      } else if (!coarse && !CAPTURE) {
         setStableVh();
       }
     };

@@ -1554,7 +1554,7 @@ function Tools() {
       style={{
         background: pageBg,
         color: pageFg,
-        minHeight: '100vh',
+        minHeight: 'var(--vh-stable)',
         borderBottom: '1px solid #000000',
       }}
     >

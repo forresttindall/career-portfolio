@@ -7,11 +7,29 @@ import { useEffect, useState } from 'react';
 
 const SEEN_KEY = 'ft-intro-seen';
 
+// Screenshot and mockup tools (ls.graphics, link previews, crawlers) load the page in a fresh browser every
+// time, so they would always capture the dark typing screen, and the intro's scroll lock breaks long-scroll
+// captures. Skip it for anything automated: driven browsers report navigator.webdriver, headless Chrome says
+// so in its user agent, and crawlers name themselves.
+const BOT_UA = /headless|bot|crawl|spider|slurp|preview|screenshot|puppeteer|playwright|phantom|lighthouse|chrome-lighthouse|prerender|render|capture|facebookexternalhit|embedly|whatsapp|telegram|discord|slack/i;
+export const isAutomated = () => {
+  try {
+    if (navigator.webdriver) return true;
+    return BOT_UA.test(navigator.userAgent || '');
+  } catch {
+    return false;
+  }
+};
+
 const decide = () => {
   if (typeof window === 'undefined') return false;
   if (window.location.pathname !== '/') return false;
+  const params = new URLSearchParams(window.location.search);
+  // ?nointro: a clean page for any capture tool that slips past the check below.
+  if (params.has('nointro')) return false;
   // /?intro always replays the intro (ignores the once-per-session rule), for previewing it.
-  if (new URLSearchParams(window.location.search).has('intro')) return true;
+  if (params.has('intro')) return true;
+  if (isAutomated()) return false;
   if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return false;
   try {
     if (window.sessionStorage.getItem(SEEN_KEY)) return false;
@@ -48,3 +66,8 @@ export const useIntroDone = () => {
   }, []);
   return done;
 };
+
+// Tag the page for screenshot tools, so scroll-driven effects can show their finished state and the
+// floating controls stay out of the shot.
+export const CAPTURE = typeof document !== 'undefined' && isAutomated();
+if (CAPTURE) document.documentElement.classList.add('is-capture');

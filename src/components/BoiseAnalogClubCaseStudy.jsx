@@ -39,7 +39,7 @@ function SectionNav({ active, isMobile }) {
       top: 0,
       right: 0,
       width: 260,
-      height: "100vh",
+      height: "var(--vh-stable)",
       background: PAGE_BG,
       borderLeft: `1px solid ${GRAY2}`,
       padding: "48px 24px",
@@ -279,7 +279,7 @@ const BoiseAnalogClubCaseStudy = () => {
       <div style={{ marginRight: isMobile || isNavHidden ? 0 : 260 }}>
         <section style={{
           position: 'relative',
-          height: '100vh',
+          height: 'var(--vh-stable)',
           width: '100%',
           overflow: 'hidden',
           background: BLACK,

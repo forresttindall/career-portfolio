@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
+import { CAPTURE } from '../intro';
 
 // Muted, looping video that only downloads when it scrolls near the viewport and pauses when it
 // leaves. Unlike <img loading="lazy">, browsers start fetching autoplay videos immediately, so a
 // video far down the page would otherwise compete with the first paint.
 const LazyVideo = ({ src, poster, alt, className, style, rootMargin = '300px' }) => {
   const ref = useRef(null);
-  const [near, setNear] = useState(false);
+  // Capture tools load the page once and may never scroll near a video, so load straight away there.
+  const [near, setNear] = useState(CAPTURE);
 
   useEffect(() => {
     const el = ref.current;

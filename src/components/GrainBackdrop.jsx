@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { useIntroDone } from '../intro';
+import { CAPTURE, useIntroDone } from '../intro';
 
 // A slow, grainy, monochrome gradient band that sits behind a section to break up the flat page color.
 // Ported from the Creationbase site (dark palette only; this site has no light theme).
@@ -61,7 +61,8 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
 
   return (
     <div ref={ref} className="grain-backdrop" aria-hidden="true">
-      {mounted && (
+      {/* Capture tools (often GPU-less servers) get the CSS grain: a software-rendered shader stalls the page. */}
+      {mounted && !CAPTURE && (
         <Suspense fallback={null}>
           <div className="grain-backdrop__shader">
             <GrainShader
