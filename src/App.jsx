@@ -17,6 +17,7 @@ import DecryptText from './components/DecryptText';
 import TechIcon from './components/TechIcon';
 import Schema from './components/Schema';
 import LazyVideo from './components/LazyVideo';
+import ServiceColumnList from './components/ServiceColumns';
 import GrainBackdrop from './components/GrainBackdrop';
 import CursorTag from './components/CursorTag';
 import CursorHint from './components/CursorHint';
@@ -328,12 +329,42 @@ const testimonials = [
     text: "Forrest did a fantastic job on my website. It's now ranking higher on Google and bringing in more business. He gave my site the professional look I always wanted!"
   },
   {
-    name: "Douglas Herlocker",
-    image: "/images/douglas.webp",
+    name: "Nathan Warner",
+    role: "CCO, Vozey",
+    image: "/images/nathan.webp",
     stars: "★★★★★",
-    headline: "Very pleased with the results!",
-    text: "His quality and attention to detail is among the best. He built a website for my business partner that was clean, professional, and exceeded expectations."
+    headline: "A wonderful person to work with",
+    text: "Forrest was a huge help in getting us started with a basic landing page for Vozey. He was able to take the brand direction we created and put together something sleek and modern that appeals to our target audience. Not only that but he is a wonderful person to work with."
   }
+];
+
+// What sets me apart: expanding columns (ServiceColumnList), each opening to the why and a few tags.
+const DIFFERENCES = [
+  {
+    title: 'Design + code',
+    text: 'I design it and I build it, so nothing gets lost between the Figma file and production. What you approve is what ships.',
+    tags: ['Figma', 'React', 'No handoff'],
+  },
+  {
+    title: 'Brand to product',
+    text: 'Identity, website, and product UI from the same hands, so the brand and the interface say the same thing.',
+    tags: ['Brand', 'UI/UX', 'Design systems'],
+  },
+  {
+    title: 'A point of view',
+    text: 'I would rather make something memorable than something safe. Every project starts from a clear idea, never a template.',
+    tags: ['Original work', 'No templates', 'Opinionated'],
+  },
+  {
+    title: 'Founder mindset',
+    text: 'I run my own studio and launch my own products, so I think about what it takes to ship something and get it noticed.',
+    tags: ['Creationbase', 'Shipping', 'Product thinking'],
+  },
+  {
+    title: 'Easy to work with',
+    text: 'Clear scope, honest timelines, and direct communication. You talk to the person doing the work.',
+    tags: ['Direct access', 'Clear scope', 'Fast replies'],
+  },
 ];
 
 const WORK_HISTORY = [
@@ -1635,12 +1666,22 @@ function App() {
                             height: '40px',
                             borderRadius: '50%',
                             overflow: 'hidden',
-                            border: `1px solid ${UI_LIGHT}`
+                            border: `1px solid ${UI_LIGHT}`,
+                            position: 'relative',
+                            display: 'grid',
+                            placeItems: 'center',
+                            fontFamily: 'var(--font-mono)',
+                            fontSize: '13px'
                           }}>
+                            {/* Initials sit under the photo and show if it is missing. */}
+                            <span aria-hidden="true">{testimonial.name.split(' ').map((w) => w[0]).join('')}</span>
                             <img
                               src={testimonial.image}
                               alt={testimonial.name}
+                              onError={(ev) => { ev.currentTarget.style.display = 'none'; }}
                               style={{
+                                position: 'absolute',
+                                inset: 0,
                                 width: '100%',
                                 height: '100%',
                                 objectFit: 'cover'
@@ -1654,6 +1695,9 @@ function App() {
                             textTransform: 'uppercase'
                           }}>
                             [{testimonial.name}]
+                            {testimonial.role && (
+                              <span style={{ color: 'var(--color-text-muted)', marginLeft: '0.5em' }}>{testimonial.role}</span>
+                            )}
                           </div>
                         </div>
 
@@ -1854,6 +1898,18 @@ function App() {
                   </div>
                 </div>
               </div>
+            </section>
+
+            {/* What sets me apart: the Creationbase About page's expanding columns, on a grain band */}
+            <section id="different" className="grain-section" style={{ position: 'relative', overflow: 'hidden', padding: 'var(--spacing-xxl) var(--spacing-md)', background: UI_DARK, color: UI_LIGHT }}>
+              <GrainBackdrop rotation={300} speed={1} fadeTop fadeBottom />
+              <div className="flex" style={{ justifyContent: 'space-between', marginBottom: 'var(--spacing-xl)', alignItems: 'baseline', paddingBottom: 'var(--spacing-sm)', borderBottom: HOME_SECTION_DIVIDER }}>
+                <h2 className="section-title" style={{ fontSize: 'var(--fs-xl)', marginBottom: 0, color: UI_LIGHT }}>
+                  <DecryptText as="span" text="WHAT SETS ME APART" trigger="inView" duration={800} />
+                </h2>
+                <span className="small-text">Index (07)</span>
+              </div>
+              <ServiceColumnList items={DIFFERENCES} href="/contact" more="Work with me →" onFollow={openContact} />
             </section>
           </motion.div>
         )}

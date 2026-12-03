@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { CAPTURE, useIntroDone } from '../intro';
 
 // A slow, grainy, monochrome gradient band that sits behind a section to break up the flat page color.
@@ -14,6 +14,11 @@ import { CAPTURE, useIntroDone } from '../intro';
 // Performance: the shader renders at 1x and is capped near 2 megapixels (the grain is noise, so the extra
 // retina resolution is invisible but quadruples the GPU work). Once mounted it stays mounted and just pauses
 // off screen, so scrolling never pays to rebuild a WebGL context. Backdrops under the load intro wait for it.
+//
+// Recovery: browsers can drop a WebGL context at any time (Safari on background tabs or low memory, Chrome
+// after a GPU reset). The shader library never rebuilds one, so the band would sit on the static CSS grain
+// until a reload. On a lost context the shader is remounted with a fresh canvas once the tab is visible,
+// up to MAX_RECOVERIES times in a row. A failed download of the shader code also falls back to the CSS grain.
 
 const GrainShader = lazy(() => import('./GrainShader'));
 
@@ -22,6 +27,20 @@ const PALETTE = { colorBack: '#191918', colors: ['#2c2c2a', '#3f3f3c', '#141414'
 
 // About 1920x1080. Big sections render a little softer than native, which grain hides.
 const MAX_PIXELS = 1920 * 1080;
+
+// Remount attempts after lost contexts before staying on the CSS grain. The count resets once a fresh
+// context has run for a while, so an occasional loss (a backgrounded tab) can always recover.
+const MAX_RECOVERIES = 3;
+const STABLE_MS = 10000;
+
+// If the shader chunk fails to load (e.g. a deploy replaced it) or throws, show nothing: the CSS grain
+// underneath stays visible.
+class ShaderBoundary extends Component {
+  constructor(props) { super(props); this.state = { failed: false }; }
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() {}
+  render() { return this.state.failed ? null : this.props.children; }
+}
 
 // SVG film grain for the fallback layer.
 const NOISE = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
@@ -35,6 +54,8 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
   const [near, setNear] = useState(false);
   const [mounted, setMounted] = useState(false); // shader loaded once; kept after that
   const [reduced, setReduced] = useState(false);
+  const [generation, setGeneration] = useState(0); // bumped to rebuild the shader after a lost context
+  const [gaveUp, setGaveUp] = useState(false);
   const introDone = useIntroDone();
   // Phones: the band is tall and narrow, so the soft edge stretches into a haze. Tighten it there.
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches);
@@ -57,14 +78,48 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
     return () => io.disconnect();
   }, []);
 
+  // Lost WebGL context: rebuild the shader with a new canvas once the page is visible again.
+  // webglcontextlost doesn't bubble, so listen in the capture phase on the wrapper.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    let losses = 0;
+    let timer = 0;
+    let stableTimer = 0;
+    const rebuild = () => {
+      if (document.hidden) return; // a hidden tab may not get a context; wait for visibilitychange
+      document.removeEventListener('visibilitychange', rebuild);
+      timer = window.setTimeout(() => {
+        setGeneration((g) => g + 1);
+        window.clearTimeout(stableTimer);
+        stableTimer = window.setTimeout(() => { losses = 0; }, STABLE_MS);
+      }, 300);
+    };
+    const onLost = (ev) => {
+      ev.preventDefault();
+      losses += 1;
+      if (losses > MAX_RECOVERIES) { setGaveUp(true); return; }
+      document.addEventListener('visibilitychange', rebuild);
+      rebuild();
+    };
+    el.addEventListener('webglcontextlost', onLost, true);
+    return () => {
+      el.removeEventListener('webglcontextlost', onLost, true);
+      document.removeEventListener('visibilitychange', rebuild);
+      window.clearTimeout(timer);
+      window.clearTimeout(stableTimer);
+    };
+  }, []);
+
   const running = near && !reduced && (introDone || playDuringIntro);
 
   return (
     <div ref={ref} className="grain-backdrop" aria-hidden="true">
       {/* Capture tools (often GPU-less servers) get the CSS grain: a software-rendered shader stalls the page. */}
-      {mounted && !CAPTURE && (
+      {mounted && !CAPTURE && !gaveUp && (
+        <ShaderBoundary>
         <Suspense fallback={null}>
-          <div className="grain-backdrop__shader">
+          <div key={generation} className="grain-backdrop__shader">
             <GrainShader
               colorBack={PALETTE.colorBack}
               colors={PALETTE.colors}
@@ -80,6 +135,7 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
             />
           </div>
         </Suspense>
+        </ShaderBoundary>
       )}
       {fadeTop && <div className="grain-backdrop__fade grain-backdrop__fade--top" style={{ height: fadeSize }} />}
       {fadeBottom && <div className="grain-backdrop__fade grain-backdrop__fade--bottom" style={{ height: fadeSize }} />}
