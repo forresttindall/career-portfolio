@@ -224,7 +224,8 @@ const projects = [
   {
     title: "Creationbase",
     category: "Brand Identity + UI/UX + Creative Direction",
-    image: "/images/creationbase%20project/1-dark.webp",
+    image: "/images/MacBook%20Pro(1).mp4",
+    poster: "/images/creationbase%20project/1-dark.webp",
     description: "Strategic creation consultancy — www.creationbase.io",
     year: "2026"
   },
@@ -239,7 +240,8 @@ const projects = [
   {
     title: "KnwnLocal",
     category: "UI/UX + Product Design",
-    image: "/images/knwnlocal%20mockup.webp",
+    image: "/images/iPhone%20-%20Air%20-%20Scene%20-%2009%20-%20packshot.mp4",
+    poster: "/images/knwnlocal%20mockup.webp",
     description: "Marketing site design and content workflow interface",
     year: "2026"
   },
