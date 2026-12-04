@@ -7,7 +7,7 @@ const BLACK = 'var(--color-bg)';
 const WHITE = 'var(--color-text)';
 
 const CREATIONBASE_IMAGES = [
-  { src: '/images/creationbase%20project/1.webp', alt: 'Creationbase website mockup' },
+  { src: '/images/MacBook%20Pro(1).mp4', alt: 'Creationbase website on a MacBook Pro', video: true },
   { src: '/images/creationbase%20project/2.mp4', alt: 'Creationbase animated logo', video: true },
   { src: '/images/creationbase%20project/mockup-4.webp', alt: 'Creationbase website on MacBook Pro mockup' },
   { src: '/images/creationbase%20project/mockup-5.webp', alt: 'Creationbase website on MacBook Pro mockup' },

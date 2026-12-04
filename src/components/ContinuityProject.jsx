@@ -8,6 +8,7 @@ const WHITE = 'var(--color-text)';
 
 const CONTINUITY_IMAGES = [
   { src: '/images/continuity/screens.webp', alt: 'Continuity screens' },
+  { src: '/images/continuity.mp4', alt: 'Continuity product motion' },
   { src: '/images/continuity/app.webp', alt: 'Continuity app' },
   { src: '/images/continuity/continuity%20logo.webp', alt: 'Continuity logo' },
   { src: '/images/continuity/TSHIRT%20MOCKUP.webp', alt: 'Continuity t-shirt mockup' },
@@ -48,13 +49,13 @@ const ContinuityProject = () => {
       const rows = Array.from(document.querySelectorAll('.wim-row'));
       rows.forEach((row) => {
         const frames = Array.from(row.querySelectorAll('.wim-frame'));
-        const imgs = Array.from(row.querySelectorAll('.wim-frame img'));
-        if (frames.length !== imgs.length || frames.length === 0) return;
-        const heights = imgs.map((img, idx) => {
+        const media = frames.map((frame) => frame.querySelector('img, video'));
+        if (media.length === 0 || media.some((el) => !el)) return;
+        const heights = media.map((el, idx) => {
           const frame = frames[idx];
           const w = frame.getBoundingClientRect().width;
-          const naturalW = img.naturalWidth || w;
-          const naturalH = img.naturalHeight || w;
+          const naturalW = el.naturalWidth || el.videoWidth || w;
+          const naturalH = el.naturalHeight || el.videoHeight || w;
           const ratio = naturalH / naturalW;
           return Math.max(0, Math.round(w * ratio));
         });
@@ -65,13 +66,16 @@ const ContinuityProject = () => {
       });
     };
     const onLoad = (ev) => {
-      if (ev && ev.target && ev.target.tagName === 'IMG') adjustRowHeights();
+      const tag = ev && ev.target && ev.target.tagName;
+      if (tag === 'IMG' || tag === 'VIDEO') adjustRowHeights();
     };
     document.addEventListener('load', onLoad, true);
+    document.addEventListener('loadedmetadata', onLoad, true);
     window.addEventListener('resize', adjustRowHeights);
     const raf = requestAnimationFrame(adjustRowHeights);
     return () => {
       document.removeEventListener('load', onLoad, true);
+      document.removeEventListener('loadedmetadata', onLoad, true);
       window.removeEventListener('resize', adjustRowHeights);
       cancelAnimationFrame(raf);
     };
@@ -115,6 +119,13 @@ const ContinuityProject = () => {
                 <div key={`row-${rIdx}`} className={rowClass}>
                   {row.map((image) => {
                     const isLoaded = !!loadedBySrc[image.src];
+                    const isVideo = /\.mp4$/i.test(image.src);
+                    const markLoaded = () => {
+                      setLoadedBySrc((prev) => {
+                        if (prev[image.src]) return prev;
+                        return { ...prev, [image.src]: true };
+                      });
+                    };
                     return (
                       <motion.div
                         key={image.src}
@@ -126,23 +137,35 @@ const ContinuityProject = () => {
                       >
                         <div className={`wim-frame${isLoaded ? ' wim-frame--loaded' : ' wim-frame--loading'}`}>
                           <div className="wim-skeleton" aria-hidden="true" />
-                          <img
-                            className="wim-img"
-                            src={image.src}
-                            alt={image.alt}
-                            loading="lazy"
-                            decoding="async"
-                            onLoad={() => {
-                              setLoadedBySrc((prev) => {
-                                if (prev[image.src]) return prev;
-                                return { ...prev, [image.src]: true };
-                              });
-                            }}
-                            onError={(ev) => {
-                              const card = ev.currentTarget.closest('.wim-card');
-                              if (card) card.style.display = 'none';
-                            }}
-                          />
+                          {isVideo ? (
+                            <video
+                              className="wim-img"
+                              src={image.src}
+                              aria-label={image.alt}
+                              autoPlay
+                              muted
+                              loop
+                              playsInline
+                              onLoadedData={markLoaded}
+                              onError={(ev) => {
+                                const card = ev.currentTarget.closest('.wim-card');
+                                if (card) card.style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <img
+                              className="wim-img"
+                              src={image.src}
+                              alt={image.alt}
+                              loading="lazy"
+                              decoding="async"
+                              onLoad={markLoaded}
+                              onError={(ev) => {
+                                const card = ev.currentTarget.closest('.wim-card');
+                                if (card) card.style.display = 'none';
+                              }}
+                            />
+                          )}
                         </div>
                       </motion.div>
                     );

@@ -7,6 +7,7 @@ const BLACK = 'var(--color-bg)';
 const WHITE = 'var(--color-text)';
 
 const KNWNLOCAL_IMAGES = [
+  { src: '/images/iPhone%20-%20Air%20-%20Scene%20-%2009%20-%20packshot.mp4', alt: 'KnwnLocal website on an iPhone' },
   { src: '/images/knwnlocal%20mockup.webp', alt: 'KnwnLocal homepage and editorial layout' },
   { src: '/images/knwnlocal%202.webp', alt: 'KnwnLocal AI editing and content workflow interface' },
 ];
@@ -51,19 +52,19 @@ const KnwnLocalProject = () => {
       const rows = Array.from(document.querySelectorAll('.knwnlocal-row'));
       rows.forEach((row) => {
         const frames = Array.from(row.querySelectorAll('.knwnlocal-frame'));
-        const imgs = Array.from(row.querySelectorAll('.knwnlocal-frame img'));
-        if (frames.length !== imgs.length || frames.length === 0) return;
+        const media = frames.map((frame) => frame.querySelector('img, video'));
+        if (media.length === 0 || media.some((el) => !el)) return;
         if (isMobile) {
           frames.forEach((frame) => {
             frame.style.height = '';
           });
           return;
         }
-        const heights = imgs.map((img, idx) => {
+        const heights = media.map((el, idx) => {
           const frame = frames[idx];
           const w = frame.getBoundingClientRect().width;
-          const naturalW = img.naturalWidth || w;
-          const naturalH = img.naturalHeight || w;
+          const naturalW = el.naturalWidth || el.videoWidth || w;
+          const naturalH = el.naturalHeight || el.videoHeight || w;
           const ratio = naturalH / naturalW;
           return Math.max(0, Math.round(w * ratio));
         });
@@ -78,15 +79,18 @@ const KnwnLocalProject = () => {
     };
 
     const onLoad = (ev) => {
-      if (ev && ev.target && ev.target.tagName === 'IMG') adjustRowHeights();
+      const tag = ev && ev.target && ev.target.tagName;
+      if (tag === 'IMG' || tag === 'VIDEO') adjustRowHeights();
     };
 
     document.addEventListener('load', onLoad, true);
+    document.addEventListener('loadedmetadata', onLoad, true);
     window.addEventListener('resize', adjustRowHeights);
     const raf = requestAnimationFrame(adjustRowHeights);
 
     return () => {
       document.removeEventListener('load', onLoad, true);
+      document.removeEventListener('loadedmetadata', onLoad, true);
       window.removeEventListener('resize', adjustRowHeights);
       cancelAnimationFrame(raf);
     };
@@ -135,6 +139,13 @@ const KnwnLocalProject = () => {
                 <div key={`row-${rIdx}`} className={rowClass}>
                   {row.map((image) => {
                     const isLoaded = !!loadedBySrc[image.src];
+                    const isVideo = /\.mp4$/i.test(image.src);
+                    const markLoaded = () => {
+                      setLoadedBySrc((prev) => {
+                        if (prev[image.src]) return prev;
+                        return { ...prev, [image.src]: true };
+                      });
+                    };
                     return (
                       <motion.div
                         key={image.src}
@@ -146,23 +157,35 @@ const KnwnLocalProject = () => {
                       >
                         <div className={`knwnlocal-frame${isLoaded ? ' knwnlocal-frame--loaded' : ' knwnlocal-frame--loading'}`}>
                           <div className="knwnlocal-skeleton" aria-hidden="true" />
-                          <img
-                            className="knwnlocal-img"
-                            src={image.src}
-                            alt={image.alt}
-                            loading="lazy"
-                            decoding="async"
-                            onLoad={() => {
-                              setLoadedBySrc((prev) => {
-                                if (prev[image.src]) return prev;
-                                return { ...prev, [image.src]: true };
-                              });
-                            }}
-                            onError={(ev) => {
-                              const card = ev.currentTarget.closest('.knwnlocal-card');
-                              if (card) card.style.display = 'none';
-                            }}
-                          />
+                          {isVideo ? (
+                            <video
+                              className="knwnlocal-img"
+                              src={image.src}
+                              aria-label={image.alt}
+                              autoPlay
+                              muted
+                              loop
+                              playsInline
+                              onLoadedData={markLoaded}
+                              onError={(ev) => {
+                                const card = ev.currentTarget.closest('.knwnlocal-card');
+                                if (card) card.style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <img
+                              className="knwnlocal-img"
+                              src={image.src}
+                              alt={image.alt}
+                              loading="lazy"
+                              decoding="async"
+                              onLoad={markLoaded}
+                              onError={(ev) => {
+                                const card = ev.currentTarget.closest('.knwnlocal-card');
+                                if (card) card.style.display = 'none';
+                              }}
+                            />
+                          )}
                         </div>
                       </motion.div>
                     );

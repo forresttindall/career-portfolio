@@ -63,8 +63,8 @@ const INDEX01_PROJECTS = [
     id: 'creationbase',
     titleLines: ['Creationbase'],
     scope: 'Scope(Brand Identity, UI/UX, Creative Direction)',
-    primaryImage: '/images/creationbase%20project/1.webp',
-    primaryAlt: 'Creationbase website mockup',
+    primaryImage: '/images/MacBook%20Pro(1).mp4',
+    primaryAlt: 'Creationbase website on a MacBook Pro',
     secondaryVideo: '/images/creationbase%20project/2.mp4',
     secondaryImage: '/images/creationbase%20logo%20new%20png.webp',
     secondaryAlt: 'Creationbase animated logo',
@@ -75,8 +75,8 @@ const INDEX01_PROJECTS = [
     id: 'photography',
     titleLines: ['Photography', 'Portfolio'],
     scope: 'Scope(UI/UX Design, Web Design, Development)',
-    primaryImage: '/images/1.webp',
-    primaryAlt: 'Photography portfolio website design',
+    primaryImage: '/images/MacBook%20Pro%20PROLED(7).mp4',
+    primaryAlt: 'Photography portfolio website on a MacBook Pro',
     secondaryImage: '/images/2.webp',
     secondaryAlt: 'Photography portfolio website layout',
     secondaryFallbackImage: '/images/3.webp',
@@ -86,8 +86,8 @@ const INDEX01_PROJECTS = [
     id: 'bac',
     titleLines: ['Boise', 'Analog Club'],
     scope: 'Scope(Brand, Website, Campaign Assets)',
-    primaryImage: '/images/new%20mockeup.webp',
-    primaryAlt: 'Boise Analog Club campaign mockup',
+    primaryImage: '/images/MacBook%20Pro.mp4',
+    primaryAlt: 'Boise Analog Club website on a MacBook Pro',
     secondaryImage: '/images/analog%20new%20mobile.webp',
     secondaryAlt: 'Boise Analog Club mobile website mockup',
     secondaryFallbackImage: '/images/bac%20july%202026.webp',
@@ -97,8 +97,8 @@ const INDEX01_PROJECTS = [
     id: 'knwnlocal',
     titleLines: ['KnwnLocal'],
     scope: 'Scope(UI/UX Design, Development)',
-    primaryImage: '/images/knwnlocal%20mockup.webp',
-    primaryAlt: 'KnwnLocal marketing site screenshot',
+    primaryImage: '/images/iPhone%20-%20Air%20-%20Scene%20-%2009%20-%20packshot.mp4',
+    primaryAlt: 'KnwnLocal website on an iPhone',
     secondaryImage: '/images/knwnlocal%202.webp',
     secondaryAlt: 'KnwnLocal CMS and editing workflow screenshot',
     secondaryFallbackImage: '/images/knwnlocal%20mockup.webp',
@@ -108,8 +108,8 @@ const INDEX01_PROJECTS = [
     id: 'vozey',
     titleLines: ['Vozey'],
     scope: 'Scope(Product UI/UX, Design System, Prototyping)',
-    primaryImage: '/images/Vozey/vozey-2.webp',
-    primaryAlt: 'Vozey podcast production software interface',
+    primaryImage: '/images/iPad%20Pro%20on%20Stones.mp4',
+    primaryAlt: 'Vozey podcast production website on an iPad Pro',
     secondaryImage: '/images/Vozey/vozey-2-copy.webp',
     secondaryAlt: 'Vozey product screens',
     secondaryFallbackImage: '/images/Vozey/vozey-2.webp',
@@ -231,7 +231,8 @@ const projects = [
   {
     title: "Vozey",
     category: "UI/UX + Product Design",
-    image: "/images/vozey-ipad.webp",
+    image: "/images/iPad%20Pro%20on%20Stones.mp4",
+    poster: "/images/vozey-ipad.webp",
     description: "Website design for an on-demand podcast production service",
     year: "2026"
   },
@@ -1385,11 +1386,19 @@ function App() {
                       <div className="home-project-layer__panel">
                         <motion.div className="home-project-layer__media" whileHover="hover">
                           <div className="home-project-layer__media-main">
-                            <img
-                              src={project.primaryImage}
-                              alt={project.primaryAlt}
-                              className="home-project-layer__image"
-                            />
+                            {/\.mp4$/i.test(project.primaryImage) ? (
+                              <LazyVideo
+                                src={project.primaryImage}
+                                alt={project.primaryAlt}
+                                className="home-project-layer__image"
+                              />
+                            ) : (
+                              <img
+                                src={project.primaryImage}
+                                alt={project.primaryAlt}
+                                className="home-project-layer__image"
+                              />
+                            )}
                           </div>
                           <div className="home-project-layer__media-side">
                             {project.secondaryVideo ? (

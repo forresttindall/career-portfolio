@@ -7,6 +7,7 @@ const BLACK = 'var(--color-bg)';
 const WHITE = 'var(--color-text)';
 
 const BOISE_ANALOG_CLUB_IMAGES = [
+  { src: '/images/MacBook%20Pro.mp4', alt: 'Boise Analog Club website on a MacBook Pro' },
   { src: '/images/new%20mockeup.webp', alt: 'Boise Analog Club campaign mockup' },
   { src: '/images/analog%20new%20mobile.webp', alt: 'Boise Analog Club mobile website mockup' },
   { src: '/images/newseltter%20mockup%20reel.webp', alt: 'Boise Analog Club newsletter reel mockup' },
@@ -50,13 +51,13 @@ const BoiseAnalogClubProject = () => {
       const rows = Array.from(document.querySelectorAll('.boise-analog-row'));
       rows.forEach((row) => {
         const frames = Array.from(row.querySelectorAll('.boise-analog-frame'));
-        const imgs = Array.from(row.querySelectorAll('.boise-analog-frame img'));
-        if (frames.length !== imgs.length || frames.length === 0) return;
-        const heights = imgs.map((img, idx) => {
+        const media = frames.map((frame) => frame.querySelector('img, video'));
+        if (media.length === 0 || media.some((el) => !el)) return;
+        const heights = media.map((el, idx) => {
           const frame = frames[idx];
           const w = frame.getBoundingClientRect().width;
-          const naturalW = img.naturalWidth || w;
-          const naturalH = img.naturalHeight || w;
+          const naturalW = el.naturalWidth || el.videoWidth || w;
+          const naturalH = el.naturalHeight || el.videoHeight || w;
           const ratio = naturalH / naturalW;
           return Math.max(0, Math.round(w * ratio));
         });
@@ -68,15 +69,18 @@ const BoiseAnalogClubProject = () => {
     };
 
     const onLoad = (ev) => {
-      if (ev && ev.target && ev.target.tagName === 'IMG') adjustRowHeights();
+      const tag = ev && ev.target && ev.target.tagName;
+      if (tag === 'IMG' || tag === 'VIDEO') adjustRowHeights();
     };
 
     document.addEventListener('load', onLoad, true);
+    document.addEventListener('loadedmetadata', onLoad, true);
     window.addEventListener('resize', adjustRowHeights);
     const raf = requestAnimationFrame(adjustRowHeights);
 
     return () => {
       document.removeEventListener('load', onLoad, true);
+      document.removeEventListener('loadedmetadata', onLoad, true);
       window.removeEventListener('resize', adjustRowHeights);
       cancelAnimationFrame(raf);
     };
@@ -125,6 +129,13 @@ const BoiseAnalogClubProject = () => {
                 <div key={`row-${rIdx}`} className={rowClass}>
                   {row.map((image) => {
                     const isLoaded = !!loadedBySrc[image.src];
+                    const isVideo = /\.mp4$/i.test(image.src);
+                    const markLoaded = () => {
+                      setLoadedBySrc((prev) => {
+                        if (prev[image.src]) return prev;
+                        return { ...prev, [image.src]: true };
+                      });
+                    };
                     return (
                       <motion.div
                         key={image.src}
@@ -136,23 +147,35 @@ const BoiseAnalogClubProject = () => {
                       >
                         <div className={`boise-analog-frame${isLoaded ? ' boise-analog-frame--loaded' : ' boise-analog-frame--loading'}`}>
                           <div className="boise-analog-skeleton" aria-hidden="true" />
-                          <img
-                            className="boise-analog-img"
-                            src={image.src}
-                            alt={image.alt}
-                            loading="lazy"
-                            decoding="async"
-                            onLoad={() => {
-                              setLoadedBySrc((prev) => {
-                                if (prev[image.src]) return prev;
-                                return { ...prev, [image.src]: true };
-                              });
-                            }}
-                            onError={(ev) => {
-                              const card = ev.currentTarget.closest('.boise-analog-card');
-                              if (card) card.style.display = 'none';
-                            }}
-                          />
+                          {isVideo ? (
+                            <video
+                              className="boise-analog-img"
+                              src={image.src}
+                              aria-label={image.alt}
+                              autoPlay
+                              muted
+                              loop
+                              playsInline
+                              onLoadedData={markLoaded}
+                              onError={(ev) => {
+                                const card = ev.currentTarget.closest('.boise-analog-card');
+                                if (card) card.style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <img
+                              className="boise-analog-img"
+                              src={image.src}
+                              alt={image.alt}
+                              loading="lazy"
+                              decoding="async"
+                              onLoad={markLoaded}
+                              onError={(ev) => {
+                                const card = ev.currentTarget.closest('.boise-analog-card');
+                                if (card) card.style.display = 'none';
+                              }}
+                            />
+                          )}
                         </div>
                       </motion.div>
                     );
