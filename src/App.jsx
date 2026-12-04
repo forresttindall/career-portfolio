@@ -255,7 +255,8 @@ const projects = [
   {
     title: "Amore",
     category: "UI/UX + Product Design",
-    image: "/images/1.webp",
+    image: "/images/MacBook%20Pro%20PROLED(7).mp4",
+    poster: "/images/1.webp",
     description: "Restaurant website design and prototyping in Figma",
     year: "2025"
   },
