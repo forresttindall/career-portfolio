@@ -6,12 +6,19 @@ import ProjectNarrative from './ProjectNarrative';
 const BLACK = 'var(--color-bg)';
 const WHITE = 'var(--color-text)';
 
-const BOISE_ANALOG_CLUB_IMAGES = [
-  { src: '/images/MacBook%20Pro.mp4', alt: 'Boise Analog Club website on a MacBook Pro' },
-  { src: '/images/new%20mockeup.webp', alt: 'Boise Analog Club campaign mockup' },
-  { src: '/images/analog%20new%20mobile.webp', alt: 'Boise Analog Club mobile website mockup' },
-  { src: '/images/newseltter%20mockup%20reel.webp', alt: 'Boise Analog Club newsletter reel mockup' },
-  { src: '/images/bac%20july%202026.webp', alt: 'Boise Analog Club July 2026 campaign graphic' },
+// Rows are laid out by hand. Landscape pairs share a row; the portrait pieces (two phone screens and the 4:5
+// flyer) sit together in one row, each card as wide as its shape needs, so the row has one height and nothing
+// is cropped or runs a full screen tall. `ar` is width / height.
+const BOISE_ANALOG_CLUB_ROWS = [
+  [
+    { src: '/images/MacBook%20Pro.mp4', alt: 'Boise Analog Club website on a MacBook Pro' },
+    { src: '/images/new%20mockeup.webp', alt: 'Boise Analog Club campaign mockup' },
+  ],
+  [
+    { src: '/images/analog%20new%20mobile.webp', alt: 'Boise Analog Club mobile website mockup', ar: 1080 / 1920 },
+    { src: '/images/bac%20july%202026.webp', alt: 'Boise Analog Club July 2026 campaign graphic', ar: 1080 / 1350 },
+    { src: '/images/newseltter%20mockup%20reel.webp', alt: 'Boise Analog Club newsletter reel mockup', ar: 1080 / 1920 },
+  ],
 ];
 
 const BOISE_ANALOG_CLUB_NARRATIVE = {
@@ -51,6 +58,11 @@ const BoiseAnalogClubProject = () => {
       const rows = Array.from(document.querySelectorAll('.boise-analog-row'));
       rows.forEach((row) => {
         const frames = Array.from(row.querySelectorAll('.boise-analog-frame'));
+        // Stacked on small screens: each image keeps its own height.
+        if (getComputedStyle(row).flexDirection === 'column') {
+          frames.forEach((frame) => { frame.style.height = ''; });
+          return;
+        }
         const media = frames.map((frame) => frame.querySelector('img, video'));
         if (media.length === 0 || media.some((el) => !el)) return;
         const heights = media.map((el, idx) => {
@@ -114,16 +126,14 @@ const BoiseAnalogClubProject = () => {
             <span style={{ marginLeft: 14 }}>SCOPE( BRAND, WEBSITE, CAMPAIGN ASSETS )</span>
           </div>
           <div className="boise-analog-rows">
-            {BOISE_ANALOG_CLUB_IMAGES.reduce((rows, img, idx) => {
-              const rowIndex = Math.floor(idx / 2);
-              if (!rows[rowIndex]) rows[rowIndex] = [];
-              rows[rowIndex].push(img);
-              return rows;
-            }, []).map((row, rIdx) => {
+            {BOISE_ANALOG_CLUB_ROWS.map((row, rIdx) => {
+              const fit = row.every((img) => img.ar);
               const single = row.length === 1;
-              const rowClass = single
-                ? 'boise-analog-row boise-analog-row--single'
-                : (rIdx % 2 === 0 ? 'boise-analog-row boise-analog-row--left' : 'boise-analog-row boise-analog-row--right');
+              const rowClass = fit
+                ? 'boise-analog-row boise-analog-row--fit'
+                : single
+                  ? 'boise-analog-row boise-analog-row--single'
+                  : (rIdx % 2 === 0 ? 'boise-analog-row boise-analog-row--left' : 'boise-analog-row boise-analog-row--right');
 
               return (
                 <div key={`row-${rIdx}`} className={rowClass}>
@@ -140,6 +150,7 @@ const BoiseAnalogClubProject = () => {
                       <motion.div
                         key={image.src}
                         className="boise-analog-card"
+                        style={image.ar ? { '--ar': image.ar } : undefined}
                         initial={{ opacity: 0, y: 50 }}
                         whileInView={{ opacity: 1, y: 0 }}
                         viewport={{ once: true, margin: '-10%' }}
@@ -272,6 +283,7 @@ const BoiseAnalogClubProject = () => {
         .boise-analog-row--right .boise-analog-card:first-child { flex: 2 1 0; }
         .boise-analog-row--right .boise-analog-card:last-child { flex: 3 1 0; }
         .boise-analog-row--single .boise-analog-card { flex: 1 1 auto; }
+        .boise-analog-row--fit .boise-analog-card { flex: var(--ar) 1 0; }
 
         @media (max-width: 700px) {
           .boise-analog-page .project-hero__title {
@@ -288,7 +300,8 @@ const BoiseAnalogClubProject = () => {
           .boise-analog-row--left .boise-analog-card:last-child,
           .boise-analog-row--right .boise-analog-card:first-child,
           .boise-analog-row--right .boise-analog-card:last-child,
-          .boise-analog-row--single .boise-analog-card {
+          .boise-analog-row--single .boise-analog-card,
+          .boise-analog-row--fit .boise-analog-card {
             flex: 0 0 auto;
           }
 
