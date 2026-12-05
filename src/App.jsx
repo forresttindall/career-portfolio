@@ -1131,6 +1131,9 @@ function App() {
                 <button type="button" className="mobile-nav-link" onClick={() => goToSection('about')}>
                   About
                 </button>
+                <button type="button" className="mobile-nav-link" onClick={() => goToSection('different')}>
+                  What Sets Me Apart
+                </button>
                 <button type="button" className="mobile-nav-link" onClick={openContact}>
                   Contact Form
                 </button>
