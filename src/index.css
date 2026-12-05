@@ -1496,19 +1496,6 @@ ul {
   pointer-events: none;
 }
 
-.home-project-layer__media-overlay-panels {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(0, 0.92fr);
-  gap: 10px;
-}
-
-.home-project-layer__media-overlay-panel {
-  background: rgba(0, 0, 0, 0.6);
-  border-radius: 12px;
-}
-
 .home-project-layer__view-chip {
   position: relative;
   z-index: 1;
@@ -1983,16 +1970,6 @@ ul {
   }
 
   .home-project-layer__media-side {
-    display: none;
-  }
-
-  /* One image here, so one darken panel to match it. */
-  .home-project-layer__media-overlay-panels {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-
-  .home-project-layer__media-overlay-panel--side {
     display: none;
   }
 
