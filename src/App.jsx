@@ -20,6 +20,7 @@ import LazyVideo from './components/LazyVideo';
 import ServiceColumnList from './components/ServiceColumns';
 import GrainBackdrop from './components/GrainBackdrop';
 import CursorTag from './components/CursorTag';
+import NextProject from './components/NextProject';
 import CursorHint from './components/CursorHint';
 import IntroLoader from './components/IntroLoader';
 import { CAPTURE } from './intro';
@@ -60,6 +61,18 @@ const HOME_HERO_MOBILE_MAX_WIDTH = 639;
 const HERO_AVAILABILITY = {
   label: 'Available',
   color: '#5FE37C',
+};
+// Case-study pages that end with a Next project card (Playground and Contact aren't case studies).
+const CASE_STUDY_PATHS = {
+  creationbase: '/creationbase',
+  photography: '/photography',
+  bac: '/boise-analog-club',
+  knwnlocal: '/knwnlocal',
+  vozey: '/vozey',
+  wim: '/wim',
+  continuity: '/continuity',
+  ricochet: '/ricochet',
+  micron: '/micron',
 };
 const INDEX01_PROJECTS = [
   {
@@ -1798,6 +1811,15 @@ function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      {activeCaseStudy && CASE_STUDY_PATHS[activeCaseStudy] && (
+        <NextProject
+          key={`next-${activeCaseStudy}`}
+          projects={INDEX01_PROJECTS}
+          currentId={activeCaseStudy}
+          pathFor={(id) => CASE_STUDY_PATHS[id]}
+          cursorEnabled={cursorEnabled}
+        />
+      )}
       <SiteFooter onContactClick={openContact} />
       <Analytics />
     </div>
