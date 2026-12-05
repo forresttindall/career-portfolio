@@ -54,6 +54,9 @@ const HOME_HERO_TITLE_LINES = [
   'Senior UI/UX designer',
   'engineering interfaces and systems.',
 ];
+// On phones the two lines wrap; size the title so the widest of these wrapped lines fills the column.
+const HOME_HERO_TITLE_MOBILE_LINES = ['Senior UI/UX', 'designer', 'engineering', 'interfaces', 'and systems.'];
+const HOME_HERO_MOBILE_MAX_WIDTH = 639;
 const HERO_AVAILABILITY = {
   label: 'Available',
   color: '#5FE37C',
@@ -676,16 +679,18 @@ function App() {
         return measured + extra;
       };
 
+      const mobile = window.innerWidth <= HOME_HERO_MOBILE_MAX_WIDTH;
+      const fitLines = mobile ? HOME_HERO_TITLE_MOBILE_LINES : HOME_HERO_TITLE_LINES;
       const fitsAt = (sizePx, safety) => {
-        for (let i = 0; i < HOME_HERO_TITLE_LINES.length; i += 1) {
-          const w = measureLineAt(sizePx, HOME_HERO_TITLE_LINES[i]);
+        for (let i = 0; i < fitLines.length; i += 1) {
+          const w = measureLineAt(sizePx, fitLines[i]);
           if (w > availableWidth * safety) return false;
         }
         return true;
       };
 
-      const safety = 0.985;
-      const minPx = 72;
+      const safety = mobile ? 0.97 : 0.985;
+      const minPx = mobile ? 28 : 72;
       let candidatePx;
       if (fitsAt(baseSize, safety)) {
         let lo = baseSize;
@@ -716,7 +721,8 @@ function App() {
       }
 
       const next = Math.max(minPx, candidatePx);
-      commit(next, baseSize);
+      // Phones fit the wrapped lines to the width, so let the size grow past the CSS fallback size.
+      commit(next, mobile ? Number.NaN : baseSize);
       retryCount = 0;
     };
 

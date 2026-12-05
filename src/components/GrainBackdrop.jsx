@@ -18,7 +18,7 @@ import { CAPTURE, useIntroDone } from '../intro';
 // Recovery: browsers can drop a WebGL context at any time (Safari on background tabs or low memory, Chrome
 // after a GPU reset). The shader library never rebuilds one, so the band would sit on the static CSS grain
 // until a reload. On a lost context the shader is remounted with a fresh canvas once the tab is visible,
-// up to MAX_RECOVERIES times in a row. A failed download of the shader code also falls back to the CSS grain.
+// up to MAX_RECOVERIES times in a row, then again after RETRY_MS. A failed download of the shader code also falls back to the CSS grain.
 
 const GrainShader = lazy(() => import('./GrainShader'));
 
@@ -32,6 +32,7 @@ const MAX_PIXELS = 1920 * 1080;
 // context has run for a while, so an occasional loss (a backgrounded tab) can always recover.
 const MAX_RECOVERIES = 3;
 const STABLE_MS = 10000;
+const RETRY_MS = 15000; // after too many losses in a row, wait this long before trying again
 
 // If the shader chunk fails to load (e.g. a deploy replaced it) or throws, show nothing: the CSS grain
 // underneath stays visible.
@@ -95,10 +96,19 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
         stableTimer = window.setTimeout(() => { losses = 0; }, STABLE_MS);
       }, 300);
     };
+    let retryTimer = 0;
     const onLost = (ev) => {
+      if (ev.target?.dataset?.released) return; // released on unmount, not dropped by the browser
       ev.preventDefault();
       losses += 1;
-      if (losses > MAX_RECOVERIES) { setGaveUp(true); return; }
+      if (losses > MAX_RECOVERIES) {
+        // Several losses in a row: rest on the CSS grain for a while, then try once more from scratch,
+        // rather than staying on the fallback until a reload.
+        setGaveUp(true);
+        window.clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(() => { losses = 0; setGaveUp(false); setGeneration((g) => g + 1); }, RETRY_MS);
+        return;
+      }
       document.addEventListener('visibilitychange', rebuild);
       rebuild();
     };
@@ -108,6 +118,7 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
       document.removeEventListener('visibilitychange', rebuild);
       window.clearTimeout(timer);
       window.clearTimeout(stableTimer);
+      window.clearTimeout(retryTimer);
     };
   }, []);
 
@@ -161,7 +172,9 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
           position: absolute;
           inset: 0;
           background-image: ${NOISE};
-          opacity: 0.16;
+          background-size: 180px 180px;
+          opacity: 0.28;
+          mix-blend-mode: overlay;
         }
         .grain-backdrop__shader {
           position: absolute;
