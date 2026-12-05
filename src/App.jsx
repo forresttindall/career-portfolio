@@ -422,132 +422,7 @@ const FOOTER_CAROUSEL_IMAGES = [
   { src: '/images/foundway%20logo.webp', alt: 'Foundway logo footer carousel image' },
 ];
 
-const ProjectModal = ({ project, onClose }) => {
-  if (!project) return null;
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onClose}
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.72)',
-        backdropFilter: 'blur(30px)',
-        WebkitBackdropFilter: 'blur(30px)',
-        zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: 'var(--spacing-md)',
-        cursor: 'zoom-out'
-      }}
-    >
-      <motion.div
-        initial={{ scale: 0.9, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        exit={{ scale: 0.9, opacity: 0 }}
-        transition={{ type: "spring", damping: 25, stiffness: 300 }}
-        onClick={onClose}
-        style={{
-          width: '100%',
-          maxWidth: '1200px',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          cursor: 'zoom-out',
-          position: 'relative'
-        }}
-      >
-        <div
-          style={{
-            position: 'absolute',
-            top: '-46px',
-            right: 0,
-            padding: 4,
-            background: 'rgba(0, 0, 0, 0.55)',
-            borderRadius: 12,
-            backdropFilter: 'blur(30px)',
-            WebkitBackdropFilter: 'blur(30px)',
-          }}
-        >
-          <button 
-            onClick={onClose}
-            style={{
-              background: 'rgba(255, 255, 255, 0.06)',
-              border: '1px solid var(--color-border)',
-              borderRadius: 10,
-              padding: '10px 16px',
-              color: UI_LIGHT,
-              fontSize: 'calc(var(--fs-xs) + 3px)',
-              cursor: 'pointer',
-              fontFamily: 'var(--font-mono)',
-              fontWeight: 'var(--font-mono-weight)',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              backdropFilter: 'blur(30px)',
-              WebkitBackdropFilter: 'blur(30px)',
-            }}
-          >
-            Close
-          </button>
-        </div>
-        <div style={{ position: 'relative', width: '100%', height: '100%', display: 'flex', justifyContent: 'center' }}>
-          <div style={{ display: 'inline-flex', flexDirection: 'column', alignItems: 'flex-start', maxWidth: '100%' }}>
-            {/\.mp4$/i.test(project.image) ? (
-              <video
-                src={project.image}
-                poster={project.poster}
-                aria-label={project.title}
-                autoPlay
-                muted
-                loop
-                playsInline
-                style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', display: 'block' }}
-              />
-            ) : (
-              <img
-                src={project.image}
-                alt={project.title}
-                style={{ maxWidth: '100%', maxHeight: '80vh', objectFit: 'contain', display: 'block' }}
-              />
-            )}
-            <div className="home-project-layer__meta" style={{ marginTop: 'var(--spacing-md)', color: UI_LIGHT, padding: 0 }}>
-              <div className="home-project-layer__copy">
-                <h3
-                  className="home-project-layer__inline-title"
-                  style={{
-                    fontFamily: 'var(--font-mono)',
-                    fontWeight: 'var(--font-mono-weight-bold)',
-                    fontSize: 'var(--fs-sm)',
-                    lineHeight: 1.2,
-                    color: UI_LIGHT,
-                    margin: 0,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.02em',
-                  }}
-                >
-                  {`${project.title} •`}
-                </h3>
-                <div className="home-project-layer__details">
-                  <span>{`SCOPE( ${project.category} )`}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-    </motion.div>
-  );
-};
-
 function App() {
-  const [selectedProject, setSelectedProject] = useState(null);
   const heroTitleRef = useRef(null);
   const [heroTitleEl, setHeroTitleEl] = useState(null);
   const setHeroTitleNode = useCallback((node) => {
@@ -1265,12 +1140,6 @@ function App() {
         )}
       </AnimatePresence>
 
-      <AnimatePresence>
-        {selectedProject && (
-          <ProjectModal project={selectedProject} onClose={() => setSelectedProject(null)} />
-        )}
-      </AnimatePresence>
-
       <AnimatePresence
         mode="wait"
         onExitComplete={() => {
@@ -1509,7 +1378,6 @@ function App() {
                           whileInView={{ opacity: 1, y: 0 }}
                           viewport={{ once: true, margin: "-10%" }}
                           transition={{ duration: 0.6, ease: "easeOut" }}
-                          onClick={() => setSelectedProject(project)}
                         >
                           <div className="uiux-frame">
                             {/\.mp4$/i.test(project.image) ? (
@@ -1562,7 +1430,6 @@ function App() {
                           whileInView={{ opacity: 1, y: 0 }}
                           viewport={{ once: true, margin: "-10%" }}
                           transition={{ duration: 0.6, ease: "easeOut" }}
-                          onClick={() => setSelectedProject(project)}
                         >
                           <div className="uiux-frame">
                             {/\.mp4$/i.test(project.image) ? (
