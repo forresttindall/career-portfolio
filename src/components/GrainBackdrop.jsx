@@ -76,6 +76,10 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
   const [generation, setGeneration] = useState(0); // bumped to rebuild the shader after a lost context
   const [gaveUp, setGaveUp] = useState(false);
   const [allowed, setAllowed] = useState(false); // page loaded and idle, and a real GPU is there
+  const [drawn, setDrawn] = useState(false); // the shader's first frames are on the canvas
+  const shaderLive = mounted && allowed && !CAPTURE && !gaveUp;
+  // Every new canvas (first mount, remount after a release or a lost context) starts hidden again.
+  useEffect(() => { setDrawn(false); }, [shaderLive, generation]);
   const introDone = useIntroDone();
   // Phones: the band is tall and narrow, so the soft edge stretches into a haze. Tighten it there.
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches);
@@ -159,11 +163,12 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
   return (
     <div ref={ref} className="grain-backdrop" aria-hidden="true">
       {/* Capture tools (often GPU-less servers) get the flat base color: a software-rendered shader stalls the page. */}
-      {mounted && allowed && !CAPTURE && !gaveUp && (
+      {shaderLive && (
         <ShaderBoundary>
         <Suspense fallback={null}>
-          <div key={generation} className="grain-backdrop__shader">
+          <div key={generation} className={`grain-backdrop__shader${drawn ? ' is-drawn' : ''}`}>
             <GrainShader
+              onDrawn={() => setDrawn(true)}
               colorBack={PALETTE.colorBack}
               colors={PALETTE.colors}
               shape={shape}
@@ -183,26 +188,23 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
       {fadeTop && <div className="grain-backdrop__fade grain-backdrop__fade--top" style={{ height: fadeSize }} />}
       {fadeBottom && <div className="grain-backdrop__fade grain-backdrop__fade--bottom" style={{ height: fadeSize }} />}
       <style>{`
+        /* The shader's own base color (its colorBack), flat. Until the shader is drawing (and for good without a
+           GPU, with no WebGL, or in capture mode) this is all there is; the grain then materializes over it, and
+           the base color itself never changes. */
         .grain-backdrop {
           position: absolute;
           inset: 0;
           z-index: 0;
           overflow: hidden;
           pointer-events: none;
-        }
-        /* Until the shader is up (and for good on devices without a GPU): the shader's own base color, flat.
-           The grain then materializes out of it rather than replacing a stand-in. */
-        .grain-backdrop::before {
-          content: '';
-          position: absolute;
-          inset: 0;
           background: ${PALETTE.colorBack};
         }
         .grain-backdrop__shader {
           position: absolute;
           inset: 0;
           z-index: 1;
-          animation: grain-backdrop-in 1.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+          opacity: 0;
+          transition: opacity 1.8s cubic-bezier(0.4, 0, 0.2, 1);
         }
         .grain-backdrop__fade {
           position: absolute;
@@ -212,7 +214,7 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
         }
         .grain-backdrop__fade--top { top: 0; background: linear-gradient(to top, transparent, var(--color-bg)); }
         .grain-backdrop__fade--bottom { bottom: 0; background: linear-gradient(to bottom, transparent, var(--color-bg)); }
-        @keyframes grain-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+        .grain-backdrop__shader.is-drawn { opacity: 1; }
       `}</style>
     </div>
   );

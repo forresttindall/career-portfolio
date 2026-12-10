@@ -8,8 +8,36 @@ import { GrainGradient } from '@paper-design/shaders-react';
 // unmount (the load intro closing, a remount after a lost context) leaves a live context behind until GC.
 // Browsers cap live contexts and kill the oldest past the cap, which drops the visible backdrops onto the
 // blurry CSS fallback. Release the context explicitly when this unmounts.
-const GrainShader = (props) => {
+//
+// onDrawn: called once the shader is really on screen (kept out of the props passed to GrainGradient). Paper
+// only marks its host with data-paper-shader and sets host.paperShaderMount after its constructor succeeded, so a
+// host with a canvas and a live context, held for 3 frames in a row, means real frames are being drawn.
+const DRAWN_FRAMES = 3;
+
+const GrainShader = ({ onDrawn, ...props }) => {
   const wrap = useRef(null);
+  const onDrawnRef = useRef(onDrawn);
+  onDrawnRef.current = onDrawn;
+
+  useEffect(() => {
+    let raf = 0;
+    let streak = 0;
+    const tick = () => {
+      // Paper's injected <style> carries the same attribute, so skip it.
+      const host = wrap.current?.querySelector('[data-paper-shader]:not(style)');
+      const gl = host?.paperShaderMount?.gl;
+      const ok = Boolean(host && host.querySelector('canvas') && gl && !gl.isContextLost());
+      streak = ok ? streak + 1 : 0;
+      if (streak >= DRAWN_FRAMES) {
+        onDrawnRef.current?.();
+        return;
+      }
+      raf = window.requestAnimationFrame(tick);
+    };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, []);
+
   useEffect(() => {
     const el = wrap.current;
     // Grab the canvas once it exists: the library removes it in its own cleanup, which may run first.
