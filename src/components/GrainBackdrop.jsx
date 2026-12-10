@@ -8,20 +8,20 @@ import { whenFastGpu } from './gpuCheck';
 // content (give the content `position: relative; z-index: 1`).
 //
 // What renders:
-// - Always: a CSS fallback (soft gradient + film grain), so the band looks right before the shader loads,
-//   with reduced motion, or without WebGL.
+// - Always: the shader's flat base color, so the band sits in place before the shader loads, with reduced
+//   motion, or without a GPU. The grain then fades in over it, as if it materializes.
 // - Near the screen, once the page has loaded, on a real GPU: the WebGL grain shader, lazy-loaded, fading in
 //   over the fallback.
 //
-// Performance: the shader starts only after the page has loaded, only on a real GPU, and is capped near
+// Performance: the shader starts only after first paint, only on a real GPU, and is capped near
 // 2 megapixels on desktop and 0.6 on phones (the grain is noise, so extra resolution is invisible but costly). It pauses just off screen and is released
 // (WebGL context and all) a screen away, so only the backdrops near the viewport hold GPU memory.
 // Backdrops under the load intro wait for it.
 //
 // Recovery: browsers can drop a WebGL context at any time (Safari on background tabs or low memory, Chrome
-// after a GPU reset). The shader library never rebuilds one, so the band would sit on the static CSS grain
+// after a GPU reset). The shader library never rebuilds one, so the band would sit on the flat base color
 // until a reload. On a lost context the shader is remounted with a fresh canvas once the tab is visible,
-// up to MAX_RECOVERIES times in a row, then again after RETRY_MS. A failed download of the shader code also falls back to the CSS grain.
+// up to MAX_RECOVERIES times in a row, then again after RETRY_MS. A failed download of the shader code also falls back to the flat base color.
 
 const GrainShader = lazy(() => import('./GrainShader'));
 
@@ -34,13 +34,13 @@ const MAX_PIXELS = 1920 * 1080;
 // phones, despite minPixelRatio 1), which is invisible in grain but multiplies the GPU work.
 const MAX_PIXELS_NARROW = 600000;
 
-// Remount attempts after lost contexts before staying on the CSS grain. The count resets once a fresh
+// Remount attempts after lost contexts before staying on the flat base color. The count resets once a fresh
 // context has run for a while, so an occasional loss (a backgrounded tab) can always recover.
 const MAX_RECOVERIES = 3;
 const STABLE_MS = 10000;
 const RETRY_MS = 15000; // after too many losses in a row, wait this long before trying again
 
-// If the shader chunk fails to load (e.g. a deploy replaced it) or throws, show nothing: the CSS grain
+// If the shader chunk fails to load (e.g. a deploy replaced it) or throws, show nothing: the flat base color
 // underneath stays visible.
 class ShaderBoundary extends Component {
   constructor(props) { super(props); this.state = { failed: false }; }
@@ -49,25 +49,20 @@ class ShaderBoundary extends Component {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-// The shader is decoration, so it never competes with startup: it waits until the page has loaded, then a beat,
-// then an idle moment (shared by every backdrop). Devices without a real GPU keep the CSS grain (gpuCheck.js).
-let idlePromise;
-const afterLoadIdle = () => {
-  if (!idlePromise) {
-    idlePromise = new Promise((resolve) => {
-      const idle = () => {
-        const ric = window.requestIdleCallback || ((cb) => window.setTimeout(cb, 300));
-        window.setTimeout(() => ric(() => resolve(), { timeout: 2500 }), 600);
-      };
-      if (document.readyState === 'complete') idle();
-      else window.addEventListener('load', idle, { once: true });
+// The shader is decoration, so it never competes with first paint: it starts after the page has painted and
+// the browser has an idle moment (shared by every backdrop), then fades in over the flat base color. Devices without
+// a real GPU keep the flat base color (gpuCheck.js, which runs off the main thread).
+let paintedPromise;
+const afterFirstPaintIdle = () => {
+  if (!paintedPromise) {
+    paintedPromise = new Promise((resolve) => {
+      const ric = window.requestIdleCallback || ((cb) => window.setTimeout(cb, 200));
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => ric(() => resolve(), { timeout: 1200 })));
     });
   }
-  return idlePromise;
+  return paintedPromise;
 };
 
-// SVG film grain for the fallback layer.
-const NOISE = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 
 // fadeTop / fadeBottom: blend the band into the page color at that edge instead of ending on a hard line.
 // playDuringIntro: keep moving while the load intro is up (only the intro's own backdrop sets this).
@@ -97,7 +92,8 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
   useEffect(() => {
     if (CAPTURE) return undefined;
     let live = true;
-    afterLoadIdle().then(whenFastGpu).then((ok) => { if (live && ok) setAllowed(true); });
+    // The GPU check starts right away in its worker; the shader waits for both it and first paint.
+    Promise.all([whenFastGpu(), afterFirstPaintIdle()]).then(([ok]) => { if (live && ok) setAllowed(true); });
     return () => { live = false; };
   }, []);
 
@@ -138,7 +134,7 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
       ev.preventDefault();
       losses += 1;
       if (losses > MAX_RECOVERIES) {
-        // Several losses in a row: rest on the CSS grain for a while, then try once more from scratch,
+        // Several losses in a row: rest on the flat base color for a while, then try once more from scratch,
         // rather than staying on the fallback until a reload.
         setGaveUp(true);
         window.clearTimeout(retryTimer);
@@ -162,7 +158,7 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
 
   return (
     <div ref={ref} className="grain-backdrop" aria-hidden="true">
-      {/* Capture tools (often GPU-less servers) get the CSS grain: a software-rendered shader stalls the page. */}
+      {/* Capture tools (often GPU-less servers) get the flat base color: a software-rendered shader stalls the page. */}
       {mounted && allowed && !CAPTURE && !gaveUp && (
         <ShaderBoundary>
         <Suspense fallback={null}>
@@ -194,29 +190,19 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
           overflow: hidden;
           pointer-events: none;
         }
+        /* Until the shader is up (and for good on devices without a GPU): the shader's own base color, flat.
+           The grain then materializes out of it rather than replacing a stand-in. */
         .grain-backdrop::before {
           content: '';
           position: absolute;
           inset: 0;
-          background:
-            radial-gradient(60% 70% at 30% 40%, rgba(90, 90, 84, 0.35), transparent 70%),
-            radial-gradient(50% 60% at 75% 65%, rgba(60, 60, 58, 0.4), transparent 70%),
-            #141414;
-        }
-        .grain-backdrop::after {
-          content: '';
-          position: absolute;
-          inset: 0;
-          background-image: ${NOISE};
-          background-size: 180px 180px;
-          opacity: 0.28;
-          mix-blend-mode: overlay;
+          background: ${PALETTE.colorBack};
         }
         .grain-backdrop__shader {
           position: absolute;
           inset: 0;
           z-index: 1;
-          animation: grain-backdrop-in 1.2s ease both;
+          animation: grain-backdrop-in 1.8s cubic-bezier(0.22, 1, 0.36, 1) both;
         }
         .grain-backdrop__fade {
           position: absolute;
