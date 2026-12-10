@@ -9,11 +9,13 @@ import { CAPTURE, useIntroDone } from '../intro';
 // What renders:
 // - Always: a CSS fallback (soft gradient + film grain), so the band looks right before the shader loads,
 //   with reduced motion, or without WebGL.
-// - Near the screen: the WebGL grain shader, lazy-loaded, fading in over the fallback.
+// - Near the screen, once the page has loaded, on a real GPU: the WebGL grain shader, lazy-loaded, fading in
+//   over the fallback.
 //
 // Performance: the shader renders at 1x and is capped near 2 megapixels (the grain is noise, so the extra
-// retina resolution is invisible but quadruples the GPU work). Once mounted it stays mounted and just pauses
-// off screen, so scrolling never pays to rebuild a WebGL context. Backdrops under the load intro wait for it.
+// retina resolution is invisible but quadruples the GPU work). It pauses just off screen and is released
+// (WebGL context and all) a screen away, so only the backdrops near the viewport hold GPU memory.
+// Backdrops under the load intro wait for it.
 //
 // Recovery: browsers can drop a WebGL context at any time (Safari on background tabs or low memory, Chrome
 // after a GPU reset). The shader library never rebuilds one, so the band would sit on the static CSS grain
@@ -43,6 +45,53 @@ class ShaderBoundary extends Component {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
+// The shader is decoration, so it never competes with the first paint: it waits for the page to finish loading
+// and for an idle moment. Then it checks for a real GPU (WebGPU's adapter, else one throwaway WebGL context). Machines without a GPU
+// (software WebGL: SwiftShader, llvmpipe, Windows' basic renderer, and the servers behind PageSpeed Insights)
+// render each frame on the CPU, a 1-2 second stall to compile and ~100ms per frame after that, so they keep
+// the CSS grain. Decided once per page load and shared by every backdrop.
+const SOFTWARE_GL = /swiftshader|llvmpipe|softpipe|software|basic render/i;
+const hasHardwareGl = () => {
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    if (!gl) return false;
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    const renderer = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return !SOFTWARE_GL.test(renderer);
+  } catch {
+    return false;
+  }
+};
+let shaderReady = null;
+const whenShaderAllowed = () => {
+  if (shaderReady) return shaderReady;
+  shaderReady = new Promise((resolve) => {
+    const idle = () => {
+      // WebGPU's adapter lookup is async and cheap, and reports software (fallback) adapters. Without a GPU it
+      // returns none. Only browsers without WebGPU pay for the throwaway WebGL context, which is quick on a GPU.
+      const check = () => {
+        if (!navigator.gpu?.requestAdapter) { resolve(hasHardwareGl()); return; }
+        navigator.gpu.requestAdapter()
+          .then((adapter) => {
+            if (!adapter) return false;
+            const info = adapter.info || {};
+            if (adapter.isFallbackAdapter || info.isFallbackAdapter) return false;
+            return !SOFTWARE_GL.test(`${info.vendor || ''} ${info.architecture || ''} ${info.description || ''}`);
+          })
+          .catch(() => hasHardwareGl())
+          .then(resolve);
+      };
+      if (window.requestIdleCallback) window.requestIdleCallback(check, { timeout: 2500 });
+      else window.setTimeout(check, 300);
+    };
+    if (document.readyState === 'complete') idle();
+    else window.addEventListener('load', idle, { once: true });
+  });
+  return shaderReady;
+};
+
 // SVG film grain for the fallback layer.
 const NOISE = "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0.9 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>\")";
 
@@ -53,10 +102,11 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
   const fadeSize = fadeTop && fadeBottom ? '32%' : '45%';
   const ref = useRef(null);
   const [near, setNear] = useState(false);
-  const [mounted, setMounted] = useState(false); // shader loaded once; kept after that
+  const [mounted, setMounted] = useState(false); // shader live: near the screen, released when far away
   const [reduced, setReduced] = useState(false);
   const [generation, setGeneration] = useState(0); // bumped to rebuild the shader after a lost context
   const [gaveUp, setGaveUp] = useState(false);
+  const [allowed, setAllowed] = useState(false); // after load, on a GPU (see whenShaderAllowed)
   const introDone = useIntroDone();
   // Phones: the band is tall and narrow, so the soft edge stretches into a haze. Tighten it there.
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches);
@@ -70,13 +120,25 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
     return () => nq.removeEventListener('change', onNarrow);
   }, []);
 
-  // Mount the shader the first time it comes near the viewport; afterwards just pause it when far away.
+  useEffect(() => {
+    if (CAPTURE) return undefined;
+    let live = true;
+    whenShaderAllowed().then((ok) => { if (live && ok) setAllowed(true); });
+    return () => { live = false; };
+  }, []);
+
+  // Mount the shader when it comes near the viewport and pause it just off screen. Once it is well away
+  // (more than a screen), unmount it, which releases its WebGL context. Every context holds GPU memory, and
+  // iOS (Safari, and Firefox / Chrome, which run on WebKit there) kills and reloads a tab that holds too much:
+  // with all six homepage backdrops kept alive, scrolling the page reloaded it back at the top.
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(([e]) => { setNear(e.isIntersecting); if (e.isIntersecting) setMounted(true); }, { rootMargin: '200px 0px' });
-    io.observe(el);
-    return () => io.disconnect();
+    const nearIo = new IntersectionObserver(([e]) => { setNear(e.isIntersecting); if (e.isIntersecting) setMounted(true); }, { rootMargin: '200px 0px' });
+    const keepIo = new IntersectionObserver(([e]) => { if (!e.isIntersecting) setMounted(false); }, { rootMargin: '100% 0px' });
+    nearIo.observe(el);
+    keepIo.observe(el);
+    return () => { nearIo.disconnect(); keepIo.disconnect(); };
   }, []);
 
   // Lost WebGL context: rebuild the shader with a new canvas once the page is visible again.
@@ -127,7 +189,7 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
   return (
     <div ref={ref} className="grain-backdrop" aria-hidden="true">
       {/* Capture tools (often GPU-less servers) get the CSS grain: a software-rendered shader stalls the page. */}
-      {mounted && !CAPTURE && !gaveUp && (
+      {mounted && allowed && !CAPTURE && !gaveUp && (
         <ShaderBoundary>
         <Suspense fallback={null}>
           <div key={generation} className="grain-backdrop__shader">
