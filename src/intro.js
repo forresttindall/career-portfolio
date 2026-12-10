@@ -69,10 +69,10 @@ export const useIntroDone = () => {
 
 // Tag the page for screenshot tools, so scroll-driven effects can show their finished state and the
 // floating controls stay out of the shot.
-// Performance audits (Lighthouse / PageSpeed Insights, GTmetrix) are automated too and skip the intro, but they
+// Performance testers (Lighthouse / PageSpeed Insights, GTmetrix, WebPageTest and similar) are automated too and skip the intro, but they
 // must see the page exactly as a visitor loads it: capture prep eagerly loads, decodes and scrolls through every
 // image and video, which would be measured as the site's own load.
-const AUDIT_UA = /lighthouse|pagespeed|gtmetrix/i;
+const AUDIT_UA = /lighthouse|pagespeed|gtmetrix|webpagetest|ptst|speedcurve|calibre|debugbear/i;
 export const CAPTURE = typeof document !== 'undefined' && isAutomated()
   && !AUDIT_UA.test((typeof navigator !== 'undefined' && navigator.userAgent) || '');
 if (CAPTURE) document.documentElement.classList.add('is-capture');

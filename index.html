@@ -34,10 +34,12 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Not render-blocking: text paints in the fallback font and swaps when the sheet arrives. -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Space+Grotesk:wght@300..700&family=Geist:wght@400;600;700;900&display=swap" />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Space+Grotesk:wght@300..700&family=Geist:wght@400;600;700;900&display=swap" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Space+Grotesk:wght@300..700&family=Geist:wght@400;600;700;900&display=swap" /></noscript>
+    <!-- Space Grotesk is the only web font first paint needs (the hero title, the LCP element). Fetched at high
+         priority without blocking render, applied when ready (font-display: swap). -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap" /></noscript>
+    <!-- Caveat and Geist only appear in two case studies: low priority, never in the way of first paint. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Geist:wght@400;600;700;900&display=swap" media="print" onload="this.media='all'" />
 
     <!-- GitHub activity calendar -->
 

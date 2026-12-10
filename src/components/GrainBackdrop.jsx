@@ -1,5 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { CAPTURE, useIntroDone } from '../intro';
+import { whenFastGpu } from './gpuCheck';
 
 // A slow, grainy, monochrome gradient band that sits behind a section to break up the flat page color.
 // Ported from the Creationbase site (dark palette only; this site has no light theme).
@@ -12,8 +13,8 @@ import { CAPTURE, useIntroDone } from '../intro';
 // - Near the screen, once the page has loaded, on a real GPU: the WebGL grain shader, lazy-loaded, fading in
 //   over the fallback.
 //
-// Performance: the shader renders at 1x and is capped near 2 megapixels (the grain is noise, so the extra
-// retina resolution is invisible but quadruples the GPU work). It pauses just off screen and is released
+// Performance: the shader starts only after the page has loaded, only on a real GPU, and is capped near
+// 2 megapixels on desktop and 0.6 on phones (the grain is noise, so extra resolution is invisible but costly). It pauses just off screen and is released
 // (WebGL context and all) a screen away, so only the backdrops near the viewport hold GPU memory.
 // Backdrops under the load intro wait for it.
 //
@@ -29,6 +30,9 @@ const PALETTE = { colorBack: '#191918', colors: ['#2c2c2a', '#3f3f3c', '#141414'
 
 // About 1920x1080. Big sections render a little softer than native, which grain hides.
 const MAX_PIXELS = 1920 * 1080;
+// Phones: about 1x for a full-screen band. The shader library renders at the screen's full density (2-3x on
+// phones, despite minPixelRatio 1), which is invisible in grain but multiplies the GPU work.
+const MAX_PIXELS_NARROW = 600000;
 
 // Remount attempts after lost contexts before staying on the CSS grain. The count resets once a fresh
 // context has run for a while, so an occasional loss (a backgrounded tab) can always recover.
@@ -45,51 +49,21 @@ class ShaderBoundary extends Component {
   render() { return this.state.failed ? null : this.props.children; }
 }
 
-// The shader is decoration, so it never competes with the first paint: it waits for the page to finish loading
-// and for an idle moment. Then it checks for a real GPU (WebGPU's adapter, else one throwaway WebGL context). Machines without a GPU
-// (software WebGL: SwiftShader, llvmpipe, Windows' basic renderer, and the servers behind PageSpeed Insights)
-// render each frame on the CPU, a 1-2 second stall to compile and ~100ms per frame after that, so they keep
-// the CSS grain. Decided once per page load and shared by every backdrop.
-const SOFTWARE_GL = /swiftshader|llvmpipe|softpipe|software|basic render/i;
-const hasHardwareGl = () => {
-  try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return false;
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    const renderer = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return !SOFTWARE_GL.test(renderer);
-  } catch {
-    return false;
-  }
-};
-let shaderReady = null;
-const whenShaderAllowed = () => {
-  if (shaderReady) return shaderReady;
-  shaderReady = new Promise((resolve) => {
-    const idle = () => {
-      // WebGPU's adapter lookup is async and cheap, and reports software (fallback) adapters. Without a GPU it
-      // returns none. Only browsers without WebGPU pay for the throwaway WebGL context, which is quick on a GPU.
-      const check = () => {
-        if (!navigator.gpu?.requestAdapter) { resolve(hasHardwareGl()); return; }
-        navigator.gpu.requestAdapter()
-          .then((adapter) => {
-            if (!adapter) return false;
-            const info = adapter.info || {};
-            if (adapter.isFallbackAdapter || info.isFallbackAdapter) return false;
-            return !SOFTWARE_GL.test(`${info.vendor || ''} ${info.architecture || ''} ${info.description || ''}`);
-          })
-          .catch(() => hasHardwareGl())
-          .then(resolve);
+// The shader is decoration, so it never competes with startup: it waits until the page has loaded, then a beat,
+// then an idle moment (shared by every backdrop). Devices without a real GPU keep the CSS grain (gpuCheck.js).
+let idlePromise;
+const afterLoadIdle = () => {
+  if (!idlePromise) {
+    idlePromise = new Promise((resolve) => {
+      const idle = () => {
+        const ric = window.requestIdleCallback || ((cb) => window.setTimeout(cb, 300));
+        window.setTimeout(() => ric(() => resolve(), { timeout: 2500 }), 600);
       };
-      if (window.requestIdleCallback) window.requestIdleCallback(check, { timeout: 2500 });
-      else window.setTimeout(check, 300);
-    };
-    if (document.readyState === 'complete') idle();
-    else window.addEventListener('load', idle, { once: true });
-  });
-  return shaderReady;
+      if (document.readyState === 'complete') idle();
+      else window.addEventListener('load', idle, { once: true });
+    });
+  }
+  return idlePromise;
 };
 
 // SVG film grain for the fallback layer.
@@ -106,7 +80,7 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
   const [reduced, setReduced] = useState(false);
   const [generation, setGeneration] = useState(0); // bumped to rebuild the shader after a lost context
   const [gaveUp, setGaveUp] = useState(false);
-  const [allowed, setAllowed] = useState(false); // after load, on a GPU (see whenShaderAllowed)
+  const [allowed, setAllowed] = useState(false); // page loaded and idle, and a real GPU is there
   const introDone = useIntroDone();
   // Phones: the band is tall and narrow, so the soft edge stretches into a haze. Tighten it there.
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 700px)').matches);
@@ -123,7 +97,7 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
   useEffect(() => {
     if (CAPTURE) return undefined;
     let live = true;
-    whenShaderAllowed().then((ok) => { if (live && ok) setAllowed(true); });
+    afterLoadIdle().then(whenFastGpu).then((ok) => { if (live && ok) setAllowed(true); });
     return () => { live = false; };
   }, []);
 
@@ -202,7 +176,7 @@ const GrainBackdrop = ({ shape = 'wave', speed = 1.2, rotation = 0, fadeTop = fa
               noise={PALETTE.noise}
               speed={running ? speed : 0}
               minPixelRatio={1}
-              maxPixelCount={MAX_PIXELS}
+              maxPixelCount={narrow ? MAX_PIXELS_NARROW : MAX_PIXELS}
               scale={1.1}
               rotation={rotation}
             />

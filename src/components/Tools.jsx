@@ -1956,6 +1956,7 @@ function Tools() {
                   </button>
                   <div style={{ border: '1px solid rgba(17,17,17,0.18)', borderRadius: 12, overflow: 'hidden', background: '#FFFFFF' }}>
                     <video
+                      data-player
                       src={mp4Download.url}
                       controls
                       playsInline

@@ -2608,3 +2608,13 @@ body.wim-info-open .site-nav__menu-label::after {
   .next-project__media { grid-template-columns: 1fr; height: clamp(260px, 75vw, 460px); }
   .next-project__side { display: none; }
 }
+
+/* Videos are visuals, never players (see src/utils/quietVideo.js): hide any native control overlay a browser
+   draws anyway. The Tools export preview opts out with data-player. */
+video:not([data-player])::-webkit-media-controls,
+video:not([data-player])::-webkit-media-controls-enclosure,
+video:not([data-player])::-webkit-media-controls-overlay-play-button,
+video:not([data-player])::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
+}

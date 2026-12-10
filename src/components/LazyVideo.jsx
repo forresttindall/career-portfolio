@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { CAPTURE } from '../intro';
-import { quietVideo } from '../utils/quietVideo';
 
 // Muted, looping video that only downloads when it scrolls near the viewport and pauses when it
 // leaves. Unlike <img loading="lazy">, browsers start fetching autoplay videos immediately, so a
@@ -16,7 +15,6 @@ const LazyVideo = ({ src, poster, alt, className, style, rootMargin = '300px' })
 
   useEffect(() => {
     const el = ref.current;
-    quietVideo(el);
     if (!el || typeof IntersectionObserver === 'undefined') {
       setNear(true);
       return undefined;
