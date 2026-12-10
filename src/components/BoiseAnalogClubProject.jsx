@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import DecryptText from './DecryptText';
 import ProjectNarrative from './ProjectNarrative';
+import { quietVideo } from '../utils/quietVideo';
 
 const BLACK = 'var(--color-bg)';
 const WHITE = 'var(--color-text)';
@@ -160,6 +161,7 @@ const BoiseAnalogClubProject = () => {
                           <div className="boise-analog-skeleton" aria-hidden="true" />
                           {isVideo ? (
                             <video
+                              ref={quietVideo}
                               className="boise-analog-img"
                               src={image.src}
                               aria-label={image.alt}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import DecryptText from './DecryptText';
 import ProjectNarrative from './ProjectNarrative';
+import { quietVideo } from '../utils/quietVideo';
 
 const BLACK = 'var(--color-bg)';
 const WHITE = 'var(--color-text)';
@@ -139,6 +140,7 @@ const ContinuityProject = () => {
                           <div className="wim-skeleton" aria-hidden="true" />
                           {isVideo ? (
                             <video
+                              ref={quietVideo}
                               className="wim-img"
                               src={image.src}
                               aria-label={image.alt}

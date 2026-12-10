@@ -249,7 +249,7 @@ const projects = [
     title: "Vozey",
     category: "UI/UX + Product Design",
     image: "/images/iPad%20Pro%20on%20Stones.mp4",
-    poster: "/images/vozey-ipad.webp",
+    poster: "/images/vozey-ipad-poster.webp",
     description: "Website design for an on-demand podcast production service",
     year: "2026"
   },
@@ -257,7 +257,7 @@ const projects = [
     title: "KnwnLocal",
     category: "UI/UX + Product Design",
     image: "/images/iPhone%20-%20Air%20-%20Scene%20-%2009%20-%20packshot.mp4",
-    poster: "/images/knwnlocal%20mockup.webp",
+    poster: "/images/knwnlocal-mockup-poster.webp",
     description: "Marketing site design and content workflow interface",
     year: "2026"
   },
@@ -272,7 +272,7 @@ const projects = [
     title: "Amore",
     category: "UI/UX + Product Design",
     image: "/images/MacBook%20Pro%20PROLED(7).mp4",
-    poster: "/images/1.webp",
+    poster: "/images/amore-poster.webp",
     description: "Restaurant website design and prototyping in Figma",
     year: "2025"
   },
@@ -1296,16 +1296,11 @@ function App() {
                           </div>
                           <div className="home-project-layer__media-side">
                             {project.secondaryVideo ? (
-                              <video
+                              <LazyVideo
                                 src={project.secondaryVideo}
                                 poster={project.secondaryImage}
-                                aria-label={project.secondaryAlt}
+                                alt={project.secondaryAlt}
                                 className="home-project-layer__image"
-                                autoPlay
-                                muted
-                                loop
-                                playsInline
-                                preload="metadata"
                               />
                             ) : (
                             <img
