@@ -123,11 +123,11 @@ const INDEX01_PROJECTS = [
   {
     id: 'vozey',
     titleLines: ['Vozey'],
-    scope: 'Scope(Product UI/UX, Design System, Prototyping)',
+    scope: 'Scope(Website Design, Online Presence, Framer)',
     primaryImage: '/images/iPad%20Pro%20on%20Stones.mp4',
     primaryAlt: 'Vozey podcast production website on an iPad Pro',
     secondaryImage: '/images/Vozey/vozey-2-copy.webp',
-    secondaryAlt: 'Vozey product screens',
+    secondaryAlt: 'Vozey marketing website on a laptop',
     secondaryFallbackImage: '/images/Vozey/vozey-2.webp',
     sideOffset: 'clamp(2rem, 7vw, 5rem)',
   },
@@ -247,7 +247,7 @@ const projects = [
   },
   {
     title: "Vozey",
-    category: "UI/UX + Product Design",
+    category: "Web Design",
     image: "/images/iPad%20Pro%20on%20Stones.mp4",
     poster: "/images/vozey-ipad-poster.webp",
     description: "Website design for an on-demand podcast production service",

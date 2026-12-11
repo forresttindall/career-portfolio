@@ -8,31 +8,31 @@ const WHITE = 'var(--color-text)';
 
 const VOZEY_IMAGES = [
   { src: '/images/iPad%20Pro%20on%20Stones.mp4', alt: 'Vozey podcast production website on an iPad Pro' },
-  { src: '/images/Vozey/vozey-2.webp', alt: 'Vozey podcast production software interface' },
-  { src: '/images/Vozey/vozey-2-copy.webp', alt: 'Vozey episode workspace' },
+  { src: '/images/Vozey/vozey-2.webp', alt: 'Vozey marketing website hero on a laptop' },
+  { src: '/images/Vozey/vozey-2-copy.webp', alt: 'Vozey “Podcasting made easy” page on a laptop' },
 ];
 
 const VOZEY_NARRATIVE = {
   meta: [
-    'ROLE( Lead UI/UX Designer )',
+    'ROLE( Web Designer )',
     'TECH( Framer )',
   ],
   sections: [
     {
       label: 'Context',
-      text: 'Vozey is podcast production software that takes a team from raw recording to a finished, publishable episode in one place.',
+      text: 'Vozey is an on-demand podcast production service. I was hired to elevate its online presence for investors and to design its marketing website.',
     },
     {
       label: 'Problem',
-      text: 'Podcast tooling is usually split across recording, editing, and distribution apps. The product needed one interface that held a dense workflow without feeling technical or intimidating to non-engineers.',
+      text: 'Investors look a company up before they take the meeting. Vozey needed a site that explained a new kind of service in seconds and made an early-stage company look as credible and ambitious as the business it is building.',
     },
     {
       label: 'Process',
-      text: 'As lead UI/UX designer I mapped the episode lifecycle, defined the interface hierarchy, and built the core screens and interaction patterns in Framer.',
+      text: 'I shaped how Vozey presents itself online: a clear message up front, a page structure that walks through the service step by step, and a bold visual direction carried by studio photography and the Vozey wordmark. The site was designed and built in Framer.',
     },
     {
       label: 'Result',
-      text: 'The result is a product interface that keeps a complex production workflow readable from first session to published episode.',
+      text: 'Vozey now has a confident front door for investors and customers alike: a marketing site that says what the service does at a glance and looks ready for what comes next.',
     },
   ],
 };
