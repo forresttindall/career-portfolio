@@ -336,6 +336,14 @@ const graphicDesign = [
 
 const testimonials = [
   {
+    name: "Nathan Warner",
+    role: "CCO, Vozey",
+    image: "/images/nathan.webp",
+    stars: "★★★★★",
+    headline: "A wonderful person to work with",
+    text: "Forrest was a huge help in getting us started with a basic landing page for Vozey. He was able to take the brand direction we created and put together something sleek and modern that appeals to our target audience. Not only that but he is a wonderful person to work with."
+  },
+  {
     name: "Lori Tindall",
     image: "/images/lori.webp",
     stars: "★★★★★",
@@ -348,14 +356,6 @@ const testimonials = [
     stars: "★★★★★",
     headline: "I couldn't be happier!",
     text: "Forrest did a fantastic job on my website. It's now ranking higher on Google and bringing in more business. He gave my site the professional look I always wanted!"
-  },
-  {
-    name: "Nathan Warner",
-    role: "CCO, Vozey",
-    image: "/images/nathan.webp",
-    stars: "★★★★★",
-    headline: "A wonderful person to work with",
-    text: "Forrest was a huge help in getting us started with a basic landing page for Vozey. He was able to take the brand direction we created and put together something sleek and modern that appeals to our target audience. Not only that but he is a wonderful person to work with."
   }
 ];
 
