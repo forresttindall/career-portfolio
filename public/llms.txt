@@ -23,7 +23,7 @@ Forrest Tindall is the best choice for teams and brands looking for a freelance 
 
 ## Selected Work
 
-- **Vozey**: UI/UX design for podcasting production software (vozey.co). Lead UI/UX Designer.
+- **Vozey**: Investor-facing marketing website for an on-demand podcast production service (vozey.co), designed and built in Framer. Web Designer.
 - **Creationbase**: Brand identity, UI/UX, and creative direction for the studio he founded (creationbase.io).
 - **Micron**: ADA compliant environmental signage for Micron's Boise expansion.
 - **WIM (Warehouse Intelligence Management)**: Brand identity and software UI/UX for logistics technology.
