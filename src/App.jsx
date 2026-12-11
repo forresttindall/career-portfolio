@@ -47,6 +47,7 @@ const TECH_STACK = [
   'TypeScript',
   'Tailwind',
   'Three.js',
+  'WebGL',
   'Electron',
   'Firebase',
   'Stripe',
