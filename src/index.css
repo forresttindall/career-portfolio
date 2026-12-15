@@ -853,6 +853,39 @@ ul {
   color: inherit;
   pointer-events: auto;
   border: 1px solid var(--color-border);
+  /* When the menu closes, the glass fades back in while the menu blob fades out over the same time. */
+  transition: background-color 0.25s ease, border-color 0.25s ease,
+    backdrop-filter 0.25s ease, -webkit-backdrop-filter 0.25s ease;
+}
+
+/* While the menu blob is up, it draws the pill, so the pill's own glass steps aside. MenuBlob sets the
+   attribute in the same frame it first draws, and clears it once the card has sunk back into the pill. */
+.site-header[data-menu-blob="true"] .site-nav__menu-button {
+  background: transparent;
+  border-color: transparent;
+  /* blur(0), not none, so the blur can ease back in. */
+  backdrop-filter: blur(0px);
+  -webkit-backdrop-filter: blur(0px);
+  /* Hiding is instant (same frame the blob first draws); only restoring eases. */
+  transition: none;
+}
+
+/* The open menu and the nav pill drawn as one connected shape (MenuBlob.jsx). */
+.menu-blob {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: visible;
+  z-index: 398;
+  pointer-events: none;
+  filter: drop-shadow(0 16px 40px rgba(0, 0, 0, 0.32));
+}
+.menu-blob__shape {
+  fill: #0d0d0d;
+  stroke: var(--color-border);
+  stroke-width: 1px;
 }
 
 .site-nav__home-link,
@@ -979,13 +1012,24 @@ ul {
   overflow: hidden;
 }
 
+/* The open menu's links, above the blob (MenuBlob, z 398) and below the nav pill's logo and label (z 401). */
+.mobile-nav-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 399;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .mobile-nav-panel__inner {
   position: relative;
   z-index: 1;
   min-height: var(--vh-stable);
   width: min(520px, calc(100% - 24px));
   margin: 0 auto;
-  padding: clamp(96px, 14vw, 140px) 0 calc(88px + env(safe-area-inset-bottom));
+  /* Bottom padding = the nav pill's bottom offset + its height, so the menu sits right on the pill. */
+  padding: clamp(96px, 14vw, 140px) 0 70px;
   display: flex;
   align-items: flex-end;
 }
@@ -996,11 +1040,7 @@ ul {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
   padding: 10px;
-  background: rgba(0, 0, 0, 0.5);
-  border-radius: 10px;
-  backdrop-filter: blur(30px);
-  -webkit-backdrop-filter: blur(30px);
-  border: 1px solid var(--color-border);
+  /* No card of its own: the menu blob behind it is the background (same 10px corners). */
 }
 
 .mobile-nav-link {
@@ -1042,7 +1082,7 @@ ul {
   .mobile-nav-panel__inner {
     min-height: 100dvh;
     height: 100dvh;
-    padding: clamp(56px, 12vh, 86px) 0 calc(128px + env(safe-area-inset-bottom));
+    padding: clamp(56px, 12vh, 86px) 0 64px;
     align-items: flex-end;
   }
 

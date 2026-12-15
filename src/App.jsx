@@ -23,6 +23,7 @@ import CursorTag from './components/CursorTag';
 import NextProject from './components/NextProject';
 import CursorHint from './components/CursorHint';
 import IntroLoader from './components/IntroLoader';
+import MenuBlob from './components/MenuBlob';
 import { CAPTURE } from './intro';
 import { Analytics } from '@vercel/analytics/react';
 
@@ -452,6 +453,7 @@ function App() {
     return 'light';
   });
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const mobileNavGridRef = useRef(null);
   const [isMobile, setIsMobile] = useState(false);
   const [navLogoSpinTick, setNavLogoSpinTick] = useState(0);
 
@@ -1110,29 +1112,38 @@ function App() {
         </nav>
       </motion.header>
 
+      {/* Open menu, in three layers: the blurred scrim (z 350), the blob that joins the menu card to the
+          nav pill (MenuBlob, z 398, drawn over the pill's own glass), and the links on top (z 399). The pill's
+          logo and label stay above all of it. */}
       <AnimatePresence>
         {mobileNavOpen && (
           <motion.div
-            id="mobile-nav-panel"
-            key="mobile-nav"
+            key="mobile-nav-scrim"
             className="mobile-nav-panel"
             initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.25 } }}
+            exit={{ opacity: 0, transition: { duration: 0.25, delay: 0.1 } }}
             onClick={() => setMobileNavOpen(false)}
             style={{ background: mobileNavBg, color: headerColor }}
           >
             {/* Same moving grain as the hero, filling the open menu. */}
             <GrainBackdrop rotation={160} speed={1} />
-            <motion.div
-              className="mobile-nav-panel__inner"
-              initial={{ y: 16, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 16, opacity: 0 }}
-              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-              onClick={(ev) => ev.stopPropagation()}
-            >
-              <div className="mobile-nav-grid">
+          </motion.div>
+        )}
+        {mobileNavOpen && (
+          <motion.div
+            id="mobile-nav-panel"
+            key="mobile-nav-links"
+            className="mobile-nav-layer"
+            // Links fade in once the card has mostly grown, and out first on close.
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1, transition: { duration: 0.2, delay: 0.18 } }}
+            exit={{ opacity: 0, transition: { duration: 0.1 } }}
+            onClick={() => setMobileNavOpen(false)}
+            style={{ color: headerColor }}
+          >
+            <div className="mobile-nav-panel__inner">
+              <div className="mobile-nav-grid" ref={mobileNavGridRef} onClick={(ev) => ev.stopPropagation()}>
                 <button type="button" className="mobile-nav-link" onClick={() => goToSection('design')}>
                   Brand Design
                 </button>
@@ -1152,9 +1163,12 @@ function App() {
                   Contact Form
                 </button>
               </div>
-            </motion.div>
+            </div>
           </motion.div>
         )}
+        {/* After the links in the tree so their grid is mounted (and its ref set) before the blob measures
+            it. Stacking comes from z-index, not order. */}
+        {mobileNavOpen && <MenuBlob key="mobile-nav-blob" targetRef={mobileNavGridRef} />}
       </AnimatePresence>
 
       <AnimatePresence
